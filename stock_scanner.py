@@ -48,6 +48,7 @@ FALLBACK_UNIVERSE = (
 ).split()
 
 log = logging.getLogger("scanner")
+_HEARTBEAT_SENT = False
 
 
 # ----------------------------------------------------------------------------
@@ -552,6 +553,11 @@ def report(hits, results, regime, now, args, phase):
                         f"{r['vol_ratio']:.1f}", f"{r['rsi']:.0f}", ";".join(r["setups"]),
                         ";".join(r["bull_patterns"])])
 
+    global _HEARTBEAT_SENT
+    if args.telegram and not _HEARTBEAT_SENT:
+        _HEARTBEAT_SENT = True
+        send_telegram(f"✅ الأداة تعمل\nمحلَّل: {len(results)} سهم\nالسوق: {regime['text']}\n"
+                      f"صفقات مؤكدة الآن: {len(hits)}\nمرحلة السوق: {phase}")
     track_and_alert(hits, results, now, args, phase)
 
 
@@ -666,6 +672,10 @@ def main():
     ap.add_argument("--telegram", action="store_true")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
 
